@@ -21,7 +21,15 @@ interface Chat {
   provider: Provider;
   session?: string;
   items: Item[];
+  /** The character this chat captures onto: a workspace model, or empty for one the person brings. */
+  character?: string;
 }
+
+const CHARACTERS = [
+  { value: '', label: 'My own (drag it in)' },
+  { value: 'assets/models/standard-female/standard-female.glb', label: 'Standard female' },
+  { value: 'assets/models/standard-male/standard-male.glb', label: 'Standard male' },
+];
 
 const STORE = 'motion-bench.chat';
 const EVENT = '@chat ';
@@ -76,6 +84,7 @@ const css = {
   output: { fontFamily: 'monospace', fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 200, overflow: 'auto', opacity: 0.8, margin: '4px 0 0' },
   error: { color: 'var(--danger, #e5484d)', whiteSpace: 'pre-wrap', fontSize: 12 },
   note: { opacity: 0.6, fontSize: 12, textAlign: 'center' },
+  pick: { display: 'flex', justifyContent: 'center', marginTop: 12 },
   welcome: { margin: 'auto 8px', padding: 16, border: '2px dashed var(--border, #3335)', borderRadius: 12, textAlign: 'center', lineHeight: 1.5, opacity: 0.85 },
   dragging: { outline: '2px dashed var(--accent, #5b5bd6)', outlineOffset: -4, background: 'var(--accent-soft, #5b5bd611)' },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 6, marginTop: 6 },
@@ -130,7 +139,9 @@ export default defineEditorPanel(({ React, ui }) => {
       const message = draft.trim();
       if (!message || running) return;
       setDraft('');
-      void turn(message);
+      // The first message carries the character picked under the welcome, so the agent does not ask for one.
+      const pick = CHARACTERS.find((c) => c.value && c.value === chat.character);
+      void turn(chat.items.length || !pick ? message : `${message}\n\n[character] Use ${pick.label}: ${pick.value}`);
     }
 
     async function turn(message: string, images?: string[]) {
@@ -177,7 +188,7 @@ export default defineEditorPanel(({ React, ui }) => {
 
     function newChat(provider: Provider = chat.provider) {
       running?.abort();
-      update({ provider, session: undefined, items: [] });
+      update({ provider, session: undefined, items: [], character: chat.character });
     }
 
     const picture = (p: Picture) => {
@@ -224,7 +235,12 @@ export default defineEditorPanel(({ React, ui }) => {
         </div>
         <div style={css.list} aria-label="Conversation">
           {!chat.items.length && (
-            <div style={css.welcome}>{WELCOME}</div>
+            <div style={css.welcome}>
+              {WELCOME}
+              <div style={css.pick}>
+                <ui.Select label="Character" showLabel value={chat.character ?? ''} options={CHARACTERS} onChange={(character: string) => update({ character })} />
+              </div>
+            </div>
           )}
           {chat.items.map((i, n) => {
             if (i.kind === 'user')
