@@ -2,6 +2,7 @@
 // connected to the Motion Bench MCP, so the agent captures, checks, fixes, compares and opens clips in this window.
 import { defineEditorPanel, type EditorModeApi } from '@gameengine/editor-api';
 import { CHAT_EVENT, takeInbox, type ChatInboxItem } from '../lib/chatBridge.ts';
+import { agentPrefs } from '../lib/agentPrefs.ts';
 import { makeWidget, type WidgetInput } from '../lib/widgets.tsx';
 
 type Provider = 'claude' | 'codex';
@@ -137,7 +138,10 @@ export default defineEditorPanel(({ React, ui }) => {
       update({ items: [...chat.items, { kind: 'user', text: message, ...(images ? { images } : {}) }] });
       const r = await api.tools.run(
         'mbench-chat',
-        { provider: chat.provider, message, ...(chat.session ? { session: chat.session } : {}), ...(images ? { images } : {}) },
+        (() => {
+          const { model, effort } = agentPrefs(chat.provider);
+          return { provider: chat.provider, message, effort, ...(model ? { model } : {}), ...(chat.session ? { session: chat.session } : {}), ...(images ? { images } : {}) };
+        })(),
         {
           signal: running.signal,
           onLog: (line) => {

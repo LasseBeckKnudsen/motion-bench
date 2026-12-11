@@ -1,6 +1,7 @@
 // The Settings tab: connect Claude Code and Codex, the accounts the chat runs as. Sign-in is each CLI's own browser flow,
 // so the account is the same one the person's terminal and other apps use.
 import { defineEditorPanel, type EditorModeApi } from '@gameengine/editor-api';
+import { agentPrefs, setAgentPrefs, DEFAULT_EFFORT, type AgentPrefs } from '../lib/agentPrefs.ts';
 
 type Provider = 'claude' | 'codex';
 interface Account {
@@ -12,7 +13,9 @@ interface Account {
   method?: string;
   email?: string;
   install: string;
+  models: { id: string; label: string; efforts: string[] }[];
 }
+const ALL_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 const NAMES: Record<Provider, { title: string; about: string }> = {
   claude: { title: 'Claude', about: 'Claude Code, with your Claude subscription or an Anthropic Console account.' },
@@ -39,6 +42,11 @@ export default defineEditorPanel(({ React, ui }) => {
     const [log, setLog] = React.useState<Partial<Record<Provider, string[]>>>({});
     const [error, setError] = React.useState<string | null>(null);
     const signing = React.useRef<AbortController | null>(null);
+    const [prefs, setPrefs] = React.useState<Record<Provider, AgentPrefs>>({ claude: agentPrefs('claude'), codex: agentPrefs('codex') });
+    const choose = (p: Provider, next: AgentPrefs) => {
+      setAgentPrefs(p, next);
+      setPrefs((all) => ({ ...all, [p]: next }));
+    };
 
     async function refresh() {
       const r = await api.tools.run('mbench-accounts', {});
@@ -115,6 +123,27 @@ export default defineEditorPanel(({ React, ui }) => {
                   )}
                 </div>
                 {busy === a.provider && signing.current && <span style={css.muted}>Finish signing in in your browser.</span>}
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <ui.Select
+                    label={`${NAMES[a.provider].title} model`}
+                    showLabel
+                    value={prefs[a.provider].model}
+                    options={[{ value: '', label: 'Default (the CLI\'s own)' }, ...a.models.map((m) => ({ value: m.id, label: m.label }))]}
+                    onChange={(model: string) => {
+                      const efforts = a.models.find((m) => m.id === model)?.efforts ?? ALL_EFFORTS;
+                      const effort = efforts.includes(prefs[a.provider].effort) ? prefs[a.provider].effort : efforts.includes(DEFAULT_EFFORT) ? DEFAULT_EFFORT : efforts[0]!;
+                      choose(a.provider, { model, effort });
+                    }}
+                  />
+                  <ui.Select
+                    label={`${NAMES[a.provider].title} effort`}
+                    showLabel
+                    value={prefs[a.provider].effort}
+                    options={(a.models.find((m) => m.id === prefs[a.provider].model)?.efforts ?? ALL_EFFORTS).map((e) => ({ value: e, label: e }))}
+                    onChange={(effort: string) => choose(a.provider, { ...prefs[a.provider], effort })}
+                  />
+                </div>
+                <span style={css.muted}>New chat turns use these; a running turn keeps what it started with.</span>
                 {!!log[a.provider]?.length && <div style={css.log}>{log[a.provider]!.join('\n')}</div>}
               </>
             )}

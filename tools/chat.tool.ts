@@ -15,7 +15,7 @@ The chat lives in the Generate tab, beside the Look player, which plays a clip b
 When the person has not brought a model, ask with the model widget whether to use a standard character (Standard female or Standard male, generic rigged humans) or add their own; never pick for them.\nAsk with widgets instead of prose: call ui_widget (model when no model is chosen, capture to get a video and options, clips to offer clip actions, choice for any other question), then end your turn; the answer comes back as the person's next message, starting with [widget]. A [widget] answer means go on to the next step at once: never say you will show a widget, call ui_widget in that same turn. app_open puts a clip in the Edit tab, which hides this chat: use it only when the person asks to see or edit a clip there. app_screenshot shows you the window.
 Dropped files arrive as absolute paths: a .glb/.gltf/.fbx is a model for tool_mbench_model_add, a video is for tool_mbench_capture (one capture per video). When the person likes a clip, offer the save widget; tool_mbench_save copies it with its rig and model into a game project they name.\nPictures from tool_mbench_compare and tool_mbench_preview also appear in the chat for the person. Keep replies short; name clips and frames.`;
 
-function claudeArgs(a: { message: string; session?: string; model?: string; images?: string[] }, mcp: { command: string; args: string[]; env: Record<string, string> }): string[] {
+function claudeArgs(a: { message: string; session?: string; model?: string; effort?: string; images?: string[] }, mcp: { command: string; args: string[]; env: Record<string, string> }): string[] {
   return [
     '-p',
     a.images?.length ? `${a.message}\n\nPictures for this message (Read each): ${a.images.join(', ')}` : a.message,
@@ -31,10 +31,12 @@ function claudeArgs(a: { message: string; session?: string; model?: string; imag
     CONTRACT,
     ...(a.session ? ['--resume', a.session] : []),
     ...(a.model ? ['--model', a.model] : []),
+    '--effort',
+    a.effort ?? 'medium',
   ];
 }
 
-function codexArgs(a: { message: string; session?: string; model?: string; images?: string[] }, mcp: { command: string; args: string[]; env: Record<string, string> }): string[] {
+function codexArgs(a: { message: string; session?: string; model?: string; effort?: string; images?: string[] }, mcp: { command: string; args: string[]; env: Record<string, string> }): string[] {
   const toml = (v: unknown) => JSON.stringify(v);
   return [
     'exec',
@@ -52,6 +54,8 @@ function codexArgs(a: { message: string; session?: string; model?: string; image
     '-c',
     'mcp_servers.motion-bench.default_tools_approval_mode="approve"',
     ...(a.model ? ['-m', a.model] : []),
+    '-c',
+    `model_reasoning_effort=${toml(a.effort ?? 'medium')}`,
     ...(a.images ?? []).flatMap((i) => ['-i', i]),
     '--',
     a.session ? a.message : `${CONTRACT}\n\n${a.message}`,
@@ -67,6 +71,7 @@ export const chat = defineTool({
     message: { type: 'string', description: 'What the person wrote' },
     session: { type: 'string', description: 'The session id from the previous turn, to continue it' },
     model: { type: 'string', description: "A model name the CLI knows; omit for the CLI's default" },
+    effort: { type: 'string', description: 'Reasoning effort, e.g. low, medium, high (default medium)' },
     images: { type: 'array', items: { type: 'string' }, description: 'Pictures for this message: workspace paths (an annotation, say)' },
   },
   required: ['provider', 'message'],

@@ -1,6 +1,7 @@
 // The person's Claude Code and Codex CLIs: where they are, whether they are signed in, and signing in or out.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 export type Provider = 'claude' | 'codex';
@@ -83,4 +84,34 @@ export function signOut(provider: Provider): void {
   const bin = requireCli(provider);
   const r = run(bin, provider === 'claude' ? ['auth', 'logout'] : ['logout']);
   if (r.status !== 0) throw new Error(`${r.stderr || r.stdout || `${provider} sign-out failed`}`.trim());
+}
+
+/** A model the CLI can run and the effort levels it takes. */
+export interface AgentModel {
+  id: string;
+  label: string;
+  efforts: string[];
+}
+
+const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const CLAUDE_MODELS: AgentModel[] = [
+  { id: 'claude-opus-5-5', label: 'Opus 5.5', efforts: CLAUDE_EFFORTS },
+  { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5', efforts: CLAUDE_EFFORTS },
+  { id: 'claude-haiku-5-5', label: 'Haiku 5.5', efforts: CLAUDE_EFFORTS },
+  { id: 'claude-fable-5-2', label: 'Fable 5.2', efforts: CLAUDE_EFFORTS },
+];
+
+/** The models a CLI offers: Claude's current family, Codex's own cache of the models the account can use. */
+export function agentModels(provider: Provider): AgentModel[] {
+  if (provider === 'claude') return CLAUDE_MODELS;
+  try {
+    const cache = JSON.parse(readFileSync(join(homedir(), '.codex', 'models_cache.json'), 'utf8')) as {
+      models?: { slug?: string; display_name?: string; supported_reasoning_levels?: ({ effort?: string } | string)[]; visibility?: string }[];
+    };
+    return (cache.models ?? [])
+      .filter((m) => m.slug && m.visibility !== 'hide')
+      .map((m) => ({ id: m.slug!, label: m.display_name ?? m.slug!, efforts: (m.supported_reasoning_levels ?? []).map((r) => (typeof r === 'string' ? r : r.effort ?? '')).filter(Boolean) }));
+  } catch {
+    return [];
+  }
 }

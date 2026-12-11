@@ -1,6 +1,6 @@
 // Settings: the person's Claude Code and Codex accounts, which the chat runs as.
 import { defineTool } from '@gameengine/tools';
-import { accountStatus, signIn, signOut, type Provider } from '../lib/agents.ts';
+import { accountStatus, agentModels, signIn, signOut, type Provider } from '../lib/agents.ts';
 
 const provider = (p: unknown): Provider => {
   if (p !== 'claude' && p !== 'codex') throw new Error('provider is claude or codex');
@@ -9,10 +9,10 @@ const provider = (p: unknown): Provider => {
 
 export const accounts = defineTool({
   name: 'mbench-accounts',
-  description: 'Whether Claude Code and Codex are installed on this machine and signed in, with version and sign-in method.',
+  description: 'Whether Claude Code and Codex are installed on this machine and signed in, with version, sign-in method and the models (with effort levels) each can run.',
   params: {},
   async run() {
-    return { ok: true, accounts: [accountStatus('claude'), accountStatus('codex')] };
+    return { ok: true, accounts: (['claude', 'codex'] as const).map((p) => ({ ...accountStatus(p), models: agentModels(p) })) };
   },
 });
 
