@@ -20,14 +20,15 @@ export const APP_TOOLS = [
     description: `Shows the person a widget in the chat and ends with their answer as their next message, so end your turn right after calling it.
 - model: pick or add the rigged humanoid to work on (use it whenever no model is chosen yet).
 - capture: pick a video and the capture options (in place, loop, pose model); answers the video path and options for tool_mbench_capture.
-- clips: a model's clips with Play (in the Look player), Check, Fix and Edit; answers the clip and the action.
+- clips: clips with Play (in the Look player), Check, Fix and Edit; answers the clip and the action.
 - choice: a question with up to 6 options (question, options).
 - save: a model's clips with Save; answers the clip to save with tool_mbench_save.`,
     inputSchema: {
       type: 'object',
       properties: {
         kind: { type: 'string', enum: ['model', 'capture', 'clips', 'choice', 'save'] },
-        model: { type: 'string', description: 'clips: the model whose clips to list (default: all)' },
+        model: { type: 'string', description: 'clips, save: the model whose clips to list' },
+        clips: { type: 'array', items: { type: 'string' }, description: 'clips, save: just these clips (workspace paths); give them whenever you mean particular clips, such as the one just captured' },
         question: { type: 'string', description: 'choice: what to ask; others: an optional line above the widget' },
         options: { type: 'array', items: { type: 'string' }, description: 'choice: the answers to offer' },
       },

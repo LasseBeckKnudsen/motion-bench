@@ -73,7 +73,7 @@ export const capture = defineTool({
     const out = a.out ?? (builtin ? `assets/anim/${BUILTIN_HUMANOID.name}/${basename(from, extname(from))}.anim3d.json` : undefined);
     const params = Object.fromEntries(Object.entries({ ...a, video, out, ...(builtin ? { rig: BUILTIN_HUMANOID.rig } : {}) }).filter(([, v]) => v !== undefined));
     const once = () =>
-      ctx.cli<{ result: { ok?: boolean; out?: string; trimmed?: { from: number }; errors?: { message: string }[] } }>(['tool', 'mocap-video', '--params', JSON.stringify(params)]);
+      ctx.cli<{ result: { ok?: boolean; out?: string; trimmed?: { from: number }; errors?: { message: string }[]; detector?: { delegate: string; fallback?: { code: string; message: string; fix: string } } } }>(['tool', 'mocap-video', '--params', JSON.stringify(params)]);
     let captured = (await once()).result;
     // The prototype imports a rig it has just written; on a cold asset index the first import can miss its GUID.
     if (!captured.ok && captured.errors?.some((e) => e.message.includes('anim3d import'))) captured = (await once()).result;
@@ -86,6 +86,9 @@ export const capture = defineTool({
       clip: captured.out,
       source,
       check,
+      // Tell the person when detection could not use the GPU: the clip is the same, the capture was slower.
+      ...(captured.detector?.fallback ? { warnings: [captured.detector.fallback] } : {}),
+      detectedOn: captured.detector?.delegate,
       captured,
       next: `Look before you call it done: mbench-compare (video beside the clip) and mbench-preview with gif, at the frames check names.`,
     };

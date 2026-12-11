@@ -7,6 +7,7 @@ import { playClip } from './chatBridge.ts';
 export interface WidgetInput {
   kind: 'model' | 'capture' | 'clips' | 'choice' | 'save';
   model?: string;
+  clips?: string[];
   question?: string;
   options?: string[];
 }
@@ -157,7 +158,7 @@ export function makeWidget(React: EditorReact, ui: EditorUi) {
       );
 
     const shown = models.filter((m) => !input.model || m.model === input.model || m.name === input.model);
-    const clips = shown.flatMap((m) => m.clips);
+    const clips = input.clips?.length ? input.clips : shown.flatMap((m) => m.clips);
     return (
       <div style={css.box} aria-label="Clips">
         {head ?? <b style={{ fontSize: 13 }}>{input.kind === 'save' ? 'Save a clip into a game' : 'Clips'}</b>}

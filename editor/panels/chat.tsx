@@ -53,7 +53,9 @@ function update(next: Partial<Chat>) {
 }
 
 /** `mcp__motion-bench__tool_mbench_compare` and `motion-bench.tool_mbench_compare` both read as "compare". */
+const NAMED: Record<string, string> = { tool_anim_library_check: 'Check clip', tool_anim_library_fix: 'Fix clip' };
 const toolLabel = (name: string) =>
+  NAMED[name.replace(/^mcp__motion-bench__|^motion-bench\./, '')] ??
   name
     .replace(/^mcp__motion-bench__|^motion-bench\./, '')
     .replace(/^tool_mbench_|^tool_/, '')
