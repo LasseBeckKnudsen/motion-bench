@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // mbench: Motion Bench from a shell. Every verb is an engine command or tool in the workspace.
-import { resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CONFIG_FILE, readConfig, workspacePath, writeConfig } from '../lib/config.ts';
 import { gameengine, tool } from '../lib/engine.ts';
@@ -12,6 +14,7 @@ import { installSkills, listSkills, readSkill } from '../lib/skills.ts';
 const USAGE = `mbench — humanoid animation from video, checked, fixed and compared with the video
 
   mbench init [--engine <game-engine checkout>] [--workspace <dir>]   set up (once)
+  mbench videos                                                      open the workspace's videos folder
   mbench ui                                  open the app
   mbench models                              models in the workspace and their clips
   mbench model add <file.glb|gltf|fbx>       copy a rigged model in and infer its rig
@@ -60,6 +63,13 @@ const need = (v: string | undefined, what: string) => {
 
 async function main(): Promise<void> {
   switch (verb) {
+    case 'videos': {
+      const dir = join(ws(), 'videos');
+      mkdirSync(dir, { recursive: true });
+      const opener = process.platform === 'win32' ? 'explorer' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+      spawn(opener, [dir], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      return print({ ok: true, folder: dir });
+    }
     case 'init': {
       const c = readConfig();
       if (s('engine')) c.engine = resolve(s('engine')!);
