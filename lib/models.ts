@@ -26,6 +26,12 @@ function filesUnder(dir: string, keep: (f: string) => boolean): string[] {
 /** The engine's own 22-joint humanoid: a model every workspace has, with feet, toes and hands for capture. */
 export const BUILTIN_HUMANOID = { name: 'humanoid', model: 'builtin:humanoid', rig: 'assets/models/humanoid/humanoid.rig3d.json' };
 
+/** Generic, rigged human characters every workspace gets, to capture onto when people bring no model of their own. */
+export const STANDARD_CHARACTERS = [
+  { name: 'standard-female', label: 'Standard female', file: 'standard-female.glb' },
+  { name: 'standard-male', label: 'Standard male', file: 'standard-male.glb' },
+];
+
 export function listModels(project: string): ModelInfo[] {
   const builtin: ModelInfo[] = existsSync(join(project, BUILTIN_HUMANOID.rig))
     ? [
@@ -37,16 +43,19 @@ export function listModels(project: string): ModelInfo[] {
         },
       ]
     : [];
-  return [...builtin, ...filesUnder(join(project, 'assets', 'models'), (f) => MODEL_EXT.includes(extname(f).toLowerCase())).map((f) => {
+  const found = filesUnder(join(project, 'assets', 'models'), (f) => MODEL_EXT.includes(extname(f).toLowerCase())).map((f) => {
     const name = stem(f);
     const rig = f.replace(/\.[^.]+$/, '.rig3d.json');
     return {
-      name,
+      name: STANDARD_CHARACTERS.find((c) => c.name === name)?.label ?? name,
       model: posix(relative(project, f)),
       rig: existsSync(rig) ? posix(relative(project, rig)) : null,
       clips: filesUnder(join(project, 'assets', 'anim', name), (c) => c.endsWith('.anim3d.json')).map((c) => posix(relative(project, c))),
     };
-  })];
+  });
+  const standard = (m: ModelInfo) => STANDARD_CHARACTERS.some((c) => m.model.includes(`/${c.name}/`));
+  // The standard characters first, then the person's own, then the engine's blocky built-in one.
+  return [...found.filter(standard), ...found.filter((m) => !standard(m)), ...builtin];
 }
 
 /** Copies a model into the workspace (a .gltf with its whole folder, for its buffers and textures); returns its project path. */

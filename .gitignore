@@ -6,3 +6,5 @@ node_modules/
 *.mp4
 *.mov
 *.webm
+# The standard characters ship with the app: generated generic humans, no game's art.
+!characters/*.glb

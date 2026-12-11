@@ -46,3 +46,12 @@ Agents: `claude mcp add motion-bench -- node <this folder>/bin/mbench.ts mcp`, o
 - `installer/`: the macOS and Windows installers.
 
 Nothing in this repository is art: models, videos and clips stay in the workspace.
+
+## Standard characters
+
+`characters/standard-female.glb` and `characters/standard-male.glb` are generic, rigged humans
+(about 12k triangles each, A-pose, the engine's 21 humanoid joints) that every workspace gets, so a
+capture works before anyone brings their own model. They were generated as images and 3D models,
+then rigged with `characters/rig.py`:
+
+    blender -b --python characters/rig.py -- in.glb out.glb

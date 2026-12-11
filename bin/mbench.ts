@@ -69,6 +69,8 @@ async function main(): Promise<void> {
       return print({ ok: true, engine: c.engine, workspace: ws() });
     }
     case 'ui': {
+      // Brings an older workspace up to date (the standard characters) before the app opens on it.
+      await initWorkspace(ws(), (l) => process.stderr.write(`${l}\n`));
       const pid = await launchApp(ws());
       // The editor opens on the layout it had last; a fresh workspace starts on the Generate tab.
       for (let i = 0; i < 90; i++) {

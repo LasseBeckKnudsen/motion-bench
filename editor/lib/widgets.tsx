@@ -105,7 +105,7 @@ export function makeWidget(React: EditorReact, ui: EditorUi) {
               {busy ? 'Adding…' : 'Add model…'}
             </ui.Button>
           </div>
-          <span style={css.muted}>A rigged humanoid (.glb, .gltf or .fbx), or drop one on the chat.</span>
+          <span style={css.muted}>Use a standard character, or add your own rigged humanoid (.glb, .gltf or .fbx): Add model…, or drop it on the chat.</span>
           {footer}
         </div>
       );
