@@ -1,0 +1,8 @@
+node_modules/
+# Models, videos and clips belong in the workspace (outside this repo), never here.
+*.glb
+*.gltf
+*.fbx
+*.mp4
+*.mov
+*.webm

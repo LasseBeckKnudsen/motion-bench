@@ -1,0 +1,16 @@
+{
+  "name": "motion-bench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "3D character animation without the full editor: a Generate and an Edit mode in the editor, the mbench CLI and an MCP server, over the engine's anim library, anim3d and mocap.",
+  "type": "module",
+  "bin": {
+    "mbench": "bin/mbench.ts"
+  },
+  "gameengine": {
+    "engine": ">=0.1.49",
+    "skills": "skills",
+    "tools": "tools",
+    "editor": "editor"
+  }
+}
