@@ -91,6 +91,25 @@ export function makePlayer(React: EditorReact, ui: EditorUi) {
       props.onAnnotate({ clip, frame, view, render: frames.renders[frame], video: frames.video?.[frame], renders: frames.renders, videos: frames.video });
     };
 
+    // ⌘/Ctrl+A anywhere outside a text field pauses and annotates the frame, as in the engine; an open annotator handles it itself.
+    const annotateNow = React.useRef(annotate);
+    annotateNow.current = annotate;
+    React.useEffect(() => {
+      const key = (e: KeyboardEvent) => {
+        if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'a') return;
+        const t = e.target as HTMLElement;
+        if (['TEXTAREA', 'INPUT', 'SELECT'].includes(t.tagName) || t.isContentEditable) return;
+        if (document.querySelector('[role="dialog"][aria-label^="Annotate"]')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!e.repeat) annotateNow.current();
+      };
+      window.addEventListener('keydown', key, true);
+      return () => {
+        window.removeEventListener('keydown', key, true);
+      };
+    }, []);
+
     if (!clip) return <span style={css.muted}>Capture a video, or pick a clip, and it plays here beside its video.</span>;
     return (
       <div
@@ -149,8 +168,11 @@ export function makePlayer(React: EditorReact, ui: EditorUi) {
             {frame} / {Math.max(0, count - 1)}
           </span>
           <ui.Select label="View" value={view} options={VIEWS.map((v) => ({ value: v, label: v }))} onChange={setView} />
-          <ui.Button disabled={!count} title="Pause and draw on this frame; it goes to the chat" onClick={annotate}>
-            Annotate
+          <ui.Button disabled={!count} aria-label="Annotate" title="Annotate (⌘A / Ctrl+A): pause and draw on this frame; ⌘S sends it to the chat" onClick={annotate}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
           </ui.Button>
         </div>
       </div>

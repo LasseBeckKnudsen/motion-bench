@@ -109,11 +109,26 @@ export function makeAnnotator(React: EditorReact, ui: EditorUi) {
         if (e.key === 'ArrowRight') go(frame + 1);
         if ((e.metaKey || e.ctrlKey) && e.key === 'z') setMarks((m) => m.slice(0, -1));
       };
+      // ⌘/Ctrl+A again stops annotating and ⌘/Ctrl+S saves, as in the engine's annotation; claimed before the editor sees them.
+      const commands = (e: KeyboardEvent) => {
+        if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+        const key = e.key.toLowerCase();
+        const typing = ['TEXTAREA', 'INPUT'].includes((e.target as HTMLElement).tagName);
+        if (key === 's' || (key === 'a' && !typing)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (e.repeat) return;
+          if (key === 'a') props.onClose();
+          else if (marked.length || note.trim()) save();
+        }
+      };
       window.addEventListener('keydown', keys);
+      window.addEventListener('keydown', commands, true);
       return () => {
         window.removeEventListener('keydown', keys);
+        window.removeEventListener('keydown', commands, true);
       };
-    }, [editing, frame]);
+    }, [editing, frame, byFrame, note]);
 
     const at = (e: { currentTarget: Element; clientX: number; clientY: number }): [number, number] => {
       const r = e.currentTarget.getBoundingClientRect();
@@ -222,7 +237,7 @@ export function makeAnnotator(React: EditorReact, ui: EditorUi) {
           {marked.length > 0 && <span style={css.hint}>marked: {marked.join(', ')}</span>}
         </div>
         <textarea aria-label="Annotation note" style={css.note} placeholder="What should change? (goes to the chat with the marked frames)" value={note} onChange={(e) => setNote(e.currentTarget.value)} />
-        <span style={css.hint}>{props.label} · ← → frames · Esc closes · ⌘Z undoes</span>
+        <span style={css.hint}>{props.label} · ← → frames · ⌘S saves · ⌘A or Esc closes · ⌘Z undoes</span>
       </div>
     );
   };
